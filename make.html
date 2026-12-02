@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ロボットの動きを評価する</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/work.css">
+</head>
+<body>
+<div class="wrap">
+
+<!-- 読み込み中・エラー -->
+<section id="sLoad" class="card center"><p id="loadMsg">準備しています…</p></section>
+
+<!-- 1. 基礎情報 -->
+<section id="sInfo" class="hidden">
+  <div class="steps"><span class="on">1 はじめに</span><span>2 説明</span><span>3 評価</span></div>
+  <span class="eyebrow">ロボットの動き評価</span>
+  <h1>ようこそ！</h1>
+  <p>最初に、あなたのことを少しだけ教えてください。</p>
+  <div id="resumeBox" class="note sky hidden">
+    <p style="margin:0 0 8px">前回の続きが残っています（<span id="resumeWhere"></span>）。</p>
+    <div class="row"><button class="btn mint sm" id="resumeYes">続きから再開する</button><button class="btn ghost sm" id="resumeNo">最初からやり直す</button></div>
+  </div>
+  <div class="card">
+    <div class="grid2">
+      <label class="f">参加者コード<input type="text" id="pid" autocomplete="off" placeholder="例：A01"></label>
+      <label class="f">年齢<input type="number" id="age" min="10" max="100" inputmode="numeric"></label>
+    </div>
+    <h3>性別</h3>
+    <div class="row" id="genderBox"></div>
+    <p class="err hidden" id="infoErr" style="margin-top:12px"></p>
+  </div>
+  <div class="row end"><button class="btn" id="infoNext">つぎへ</button></div>
+</section>
+
+<!-- 2. 説明 -->
+<section id="sGuide" class="hidden">
+  <div class="steps"><span class="done">1 はじめに</span><span class="on">2 説明</span><span>3 評価</span></div>
+  <h1>やりかた</h1>
+  <div class="card">
+    <p id="introText"></p>
+    <div class="note">
+      <b>ひとつの組み合わせ（ロボット×感情）は、2つのパートでできています。</b><br>
+      ① いろいろな動きを見て、<span id="gLearnN"></span>段階で答えるパート（<span id="gLearnT"></span>回）<br>
+      ② 動きをもう一度いくつか見て、<span id="gPostN"></span>段階で答えるパート（最大<span id="gPostT"></span>回）
+    </div>
+    <p class="mute">ボタンは、動きが始まって少しすると押せるようになります。キーボードの数字キーでも答えられます。<br>
+    組み合わせは全部で <b id="gCombos"></b> つ、目安は <b id="gMin"></b> 分ほどです。ゆっくりで大丈夫です。</p>
+  </div>
+  <div class="row between"><button class="btn ghost" id="guideBack">← もどる</button><button class="btn" id="guideNext">はじめる</button></div>
+</section>
+
+<!-- 3. 組み合わせのはじめ -->
+<section id="sBlock" class="hidden center">
+  <div class="card">
+    <p class="mute" id="blkNo"></p>
+    <p style="font-size:18px;margin:0" id="blkRob"></p>
+    <p class="big" id="blkEmo"></p>
+    <p id="blkText"></p>
+    <button class="btn" id="blkGo">スタート</button>
+  </div>
+</section>
+
+<!-- 4. 評価（①学習・②確認 共通） -->
+<section id="sTrial" class="hidden">
+  <div class="top"><span id="tPart"></span><span id="tNo"></span></div>
+  <div class="prog" id="tProgWrap"><i id="tProg"></i></div>
+  <div class="stage"><canvas id="cv"></canvas></div>
+  <p class="q" id="tQ"></p>
+  <div id="lk"></div>
+  <div class="ends"><span id="endL"></span><span id="endR"></span></div>
+</section>
+
+<!-- 5. ②確認パートの説明 -->
+<section id="sPostIntro" class="hidden center">
+  <div class="card">
+    <span class="eyebrow">② 確認のパート</span>
+    <p class="big" id="piEmo"></p>
+    <p>ここからは、動きをもう一度いくつか見てもらいます。<br>
+    今度は <b id="piScale"></b> 段階で、同じように「どのくらい表しているか」を答えてください。</p>
+    <p class="mute">回数は人によって変わります（最大 <span id="piMax"></span> 回）。</p>
+    <button class="btn" id="piGo">スタート</button>
+  </div>
+</section>
+
+<!-- 6. おわり -->
+<section id="sEnd" class="hidden center">
+  <div class="card">
+    <p class="big">おつかれさまでした</p>
+    <p class="sendst" id="sendSt"></p>
+  </div>
+</section>
+
+</div>
+<script src="config.js"></script>
+<script src="js/three.min.js"></script>
+<script src="js/robots.js"></script>
+<script src="js/model.js"></script>
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script>
+(function(){
+'use strict';
+const {$,esc,uid,qs,store,show,pobj}=U;
+const SCREENS=['sLoad','sInfo','sGuide','sBlock','sTrial','sPostIntro','sEnd'];
+const go=id=>{SCREENS.forEach(s=>show(s,s===id));window.scrollTo(0,0)};
+const out=U.Outbox('make',$('sendSt'));
+const DEF_INTRO='これから、ロボットのいろいろな動きを見てもらいます。それぞれの動きが、指定された感情をどのくらい表しているかを、直感で答えてください。正解・不正解はありません。';
+
+let cfg,info,order,blk=0,sessionId;
+let robot,emo,D,trials=[],cur=0,phase='learn',cands=[],post=[],bestX=null,model=null,nExplore=0;
+const player=RB.Player($('cv'));
+
+/* ---------- 設定の読み込み ---------- */
+(async()=>{
+  try{cfg=await API.getConfig(qs('c'),'make');if(cfg.kind!=='make')throw new Error('この設定は動き比較ページ用です')}
+  catch(e){$('loadMsg').innerHTML='<span class="err">設定を読み込めませんでした</span><br><small>'+esc(e.message)+'</small>';return}
+  $('genderBox').innerHTML=['女性','男性','その他','答えない'].map(g=>`<button class="chip" data-g="${g}" aria-pressed="false">${g}</button>`).join('');
+  $('genderBox').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;$('genderBox').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b))};
+  const st=store.get('make_state');
+  if(st&&st.cfgId===cfg.id&&st.blk<st.order.length){
+    $('resumeWhere').textContent=`${st.info.participant}さん・${st.blk+1}つ目の組み合わせから`;show('resumeBox',true);
+    $('resumeYes').onclick=()=>{({info,order,blk,sessionId}=st);out.push('events',[ev('resume','combo '+(blk+1))]);startBlock()};
+    $('resumeNo').onclick=()=>{store.del('make_state');show('resumeBox',false)};
+  }
+  out.flush();go('sInfo');
+})();
+const ev=(event,detail='')=>({session_id:sessionId,page:'make',who:info.participant,config_id:cfg.id,event,detail});
+
+/* ---------- 基礎情報・説明 ---------- */
+$('infoNext').onclick=()=>{
+  const p=$('pid').value.trim(),a=$('age').value.trim(),g=$('genderBox').querySelector('[aria-pressed=true]');
+  const err=!p?'参加者コードを入れてください':!a||+a<10||+a>100?'年齢を数字で入れてください':!g?'性別を選んでください':'';
+  $('infoErr').textContent=err;show('infoErr',!!err);if(err)return;
+  info={participant:p,gender:g.dataset.g,age:+a};
+  const combos=cfg.robots.length*cfg.emotions.length;
+  $('introText').textContent=cfg.intro||DEF_INTRO;
+  $('gLearnN').textContent=7;$('gLearnT').textContent=cfg.nLearn;$('gPostN').textContent=cfg.postScale;$('gPostT').textContent=cfg.maxPost;
+  $('gCombos').textContent=combos;$('gMin').textContent=Math.max(1,Math.round(combos*(cfg.nLearn+cfg.logSize*1.5)*4.5/60));
+  go('sGuide');
+};
+$('guideBack').onclick=()=>go('sInfo');
+$('guideNext').onclick=()=>{
+  sessionId=uid('S');
+  const combos=cfg.robots.flatMap(r=>cfg.emotions.map(e=>({r,e})));
+  order=cfg.comboOrder==='fixed'?combos:U.shuffle(combos);blk=0;
+  out.push('make_sessions',[{session_id:sessionId,...info,config_id:cfg.id,condition:cfg.name||'',order:order.map(b=>b.r+':'+b.e).join(' '),user_agent:navigator.userAgent}]);
+  out.push('events',[ev('start')]);
+  startBlock();
+};
+const skin=()=>(cfg.skins&&cfg.skins[robot])||''; // 見た目（くるみちゃんの着ぐるみなど）。設定に無ければ骨格のまま
+const saveState=()=>store.set('make_state',{cfgId:cfg.id,info,order,blk,sessionId});
+
+/* ---------- 組み合わせ（ロボット×感情）ごとに：①学習 → ②確認 ---------- */
+function startBlock(){
+  saveState();
+  robot=order[blk].r;emo=RB.emo(order[blk].e);D=RB.ROB[robot].P.length;
+  $('blkNo').textContent=order.length>1?`${blk+1} / ${order.length} つ目`:'';
+  $('blkRob').textContent=cfg.robots.length>1?'ロボット：'+RB.ROB[robot].name:'';
+  $('blkEmo').textContent='「'+emo.ja+'」';
+  $('blkText').textContent='それぞれの動きが、この感情をどのくらい表しているかを答えてください。';
+  go('sBlock');
+}
+$('blkGo').onclick=()=>{
+  nExplore=Math.max(3,Math.min(cfg.nLearn,Math.round(cfg.nLearn*(cfg.exploreRatio??0.67))));
+  trials=MD.lhs(nExplore,D).map(x=>({x,phase:'explore'}));cur=0;phase='learn';
+  setupScale(7);$('tPart').textContent='① '+RB.ROB[robot].name+'・'+emo.ja;
+  go('sTrial');nextTrial();
+};
+let scale=7,lkCtl,lockT=null,t0=0,running=false;
+function setupScale(n){
+  scale=n;lkCtl=U.likert($('lk'),n,answer);
+  $('endL').textContent=cfg.endL||'まったく表していない';$('endR').textContent=cfg.endR||'とてもよく表している';
+  $('tQ').innerHTML=`この動きは <b>「${esc(emo.ja)}」</b> を<br>どのくらい表していますか？`;
+}
+function present(x){
+  player.show(robot,x,skin());lkCtl.lock(true);clearTimeout(lockT);
+  lockT=setTimeout(()=>lkCtl.lock(false),Math.max(0,(cfg.minViewSec??1.5)*1000));
+  t0=performance.now();running=true;
+}
+function nextTrial(){
+  if(phase==='learn'){
+    if(cur>=nExplore&&!trials[cur]){ // 後半：それまでの評価から推定した山のまわりを、だんだん狭めて提示
+      const done=trials.filter(t=>t.r!=null),m=MD.fit(done),o=MD.optimum(done,m);
+      const sig=0.28-0.18*(cur-nExplore)/Math.max(1,cfg.nLearn-nExplore-1);
+      trials.push({x:o.map(v=>MD.clip(v+MD.gauss()*sig)),phase:'refine'});
+    }
+    $('tNo').textContent=cfg.showProgress===false?'':`${cur+1} / ${cfg.nLearn}`;
+    $('tProg').style.width=(cur/cfg.nLearn*100)+'%';show('tProgWrap',cfg.showProgress!==false);
+    present(trials[cur].x);
+  }else{
+    const nPass=post.filter(p=>p.pass).length;
+    $('tNo').textContent=cfg.showProgress===false?'':`${post.length+1} 回目`;
+    show('tProgWrap',false);present(cands[post.length].x);
+  }
+}
+function answer(v,btn){
+  if(!running)return;running=false;btn&&btn.classList.add('on');
+  const rt=Math.round(performance.now()-t0);
+  if(document.activeElement)document.activeElement.blur();
+  setTimeout(()=>{
+    if(phase==='learn'){
+      trials[cur].r=v;trials[cur].rt=rt;cur++;
+      if(cur<cfg.nLearn)nextTrial();else endLearn();
+    }else{
+      const c=cands[post.length];post.push({x:c.x,pred:c.pred,r:v,rt,pass:v>=cfg.threshold});
+      const nPass=post.filter(p=>p.pass).length;
+      if(nPass>=cfg.logSize||post.length>=cands.length)endBlock();else nextTrial();
+    }
+  },160);
+}
+document.addEventListener('keydown',e=>{
+  if(!running||$('sTrial').classList.contains('hidden'))return;
+  const v=e.key==='0'?10:+e.key;if(v>=1&&v<=scale){const b=$('lk').children[v-1];if(!b.disabled)answer(v,b)}
+});
+
+/* ①が終わったら：モデルを作り、②で見せる動きの列を用意（②の評価は学習に戻さない） */
+function endLearn(){
+  running=false;player.stop();
+  model=MD.fit(trials);bestX=MD.optimum(trials,model);
+  cands=MD.candidates(trials,model,cfg.maxPost,cfg.variantWidth||'normal',bestX);
+  post=[];phase='post';
+  $('piEmo').textContent='「'+emo.ja+'」';$('piScale').textContent=cfg.postScale;$('piMax').textContent=cands.length;
+  go('sPostIntro');
+}
+$('piGo').onclick=()=>{setupScale(cfg.postScale);$('tPart').textContent='② '+RB.ROB[robot].name+'・'+emo.ja;go('sTrial');nextTrial()};
+
+/* ②が終わったら：個人感情表現ログを作って送る */
+function endBlock(){
+  running=false;player.stop();
+  const K=cfg.logSize,passed=post.filter(p=>p.pass);
+  let chosen,status;
+  if(passed.length>=K){chosen=passed.slice(0,K);status='complete'}
+  else{chosen=[...post].sort((a,b)=>b.r-a.r||b.pred-a.pred).slice(0,K);status='incomplete'} // 集まらなければ点数の高い順に上位K個＋「不完全」
+  const combo=blk+1,batch=sessionId+'_'+combo,base={session_id:sessionId,participant:info.participant,config_id:cfg.id,condition:cfg.name||'',robot,skin:skin(),emotion:emo.k,combo};
+  const row=(t,i,ph,sc,extra={})=>({batch_id:batch,...base,phase:ph,trial:i+1,scale:sc,rating:t.r,rt_ms:t.rt,params_json:JSON.stringify(pobj(robot,t.x)),...pcols(t.x),...extra});
+  const rows=[...trials.map((t,i)=>row(t,i,t.phase,7)),
+              ...post.map((t,i)=>row(t,i,'post',cfg.postScale,{predicted_learn:+t.pred.toFixed(3),pass:t.pass?1:0}))];
+  out.push('make_trials',rows,'batch_id');
+  const motions=chosen.map((t,i)=>({rank:i+1,params:pobj(robot,t.x),rating:t.r,predicted_learn:+t.pred.toFixed(3),pass:t.pass?1:0}));
+  out.push('logs',[{log_id:sessionId+'_'+robot+'_'+emo.k,session_id:sessionId,participant:info.participant,gender:info.gender,age:info.age,
+    config_id:cfg.id,condition:cfg.name||'',robot,skin:skin(),emotion:emo.k,status,n_motions:motions.length,n_pass:passed.length,n_post:post.length,
+    post_scale:cfg.postScale,threshold:cfg.threshold,n_learn:trials.length,r2:+model.r2.toFixed(3),motions_json:JSON.stringify(motions)}],'log_id');
+  blk++;
+  if(blk<order.length){startBlock();return}
+  store.del('make_state');out.push('events',[ev('complete')]);go('sEnd');
+}
+const pcols=x=>{const o={};RB.ROB[robot].P.forEach((d,i)=>o['p_'+d[0]]=+x[i].toFixed(4));return o};
+window.addEventListener('beforeunload',e=>{if(running||out.pending()){e.preventDefault();e.returnValue=''}});
+})();
+</script>
+</body>
+</html>

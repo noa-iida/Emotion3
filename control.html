@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>全体コントロールページ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/work.css">
+<style>
+.tabpanel{background:var(--card);border:1.5px solid var(--line);border-radius:0 20px 20px 20px;padding:clamp(14px,2.5vw,26px);box-shadow:var(--shadow)}
+.tabpanel>.card:first-child{margin-top:0}
+.sub{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+@media(max-width:900px){.sub{grid-template-columns:1fr}}
+.prev .stage{aspect-ratio:1/1}
+.url{display:flex;gap:8px;align-items:center;margin:6px 0}
+.url input{flex:1;font-size:14px;font-family:ui-monospace,monospace}
+.combo{display:grid;gap:6px;grid-template-columns:auto repeat(6,minmax(0,1fr));align-items:center;font-size:14px}
+.combo .cell{min-height:52px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font:inherit;font-size:13px;cursor:pointer;line-height:1.3;color:var(--ink)}
+.combo .cell[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.combo .cell:disabled{background:var(--soft);color:#c3b8ab;cursor:default;border-style:dashed}
+.combo .h{font-weight:700;text-align:center}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:12px 0}
+.stat div{background:var(--soft);border-radius:16px;padding:12px 16px}
+.stat b{display:block;font-size:26px;line-height:1.2}
+.mbtn{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.mbtn button{min-width:46px}
+.saved{max-height:280px;overflow:auto}
+.keybar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+</style>
+</head>
+<body>
+<div class="wrap wide">
+  <span class="eyebrow">実験者のみ</span>
+  <h1>全体コントロールページ</h1>
+  <div class="card flat" style="padding:14px 18px">
+    <div class="keybar">
+      <span id="modeTag" class="badge gray"></span>
+      <input type="password" id="key" placeholder="管理キー" autocomplete="current-password">
+      <button class="btn sm" id="keyBtn">データを読み込む</button>
+      <span class="mute" id="keyMsg"></span>
+    </div>
+    <div id="demoBox" class="note sky hidden" style="margin-bottom:0">
+      デモモードです（config.js の URL が空）。データはこのブラウザの中にだけ保存されます。管理キーは空のままで大丈夫です。
+      <div class="row" style="margin-top:8px">
+        <button class="btn ghost sm" id="demoFake">試し用の架空ログを入れる（3人分）</button>
+        <button class="btn ghost sm" id="demoClear">デモのデータを全部消す</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-t="tMake" aria-selected="true">① 動き制作ページの設定</button>
+    <button class="tab" role="tab" data-t="tComp" aria-selected="false">② 動き比較ページの設定</button>
+    <button class="tab" role="tab" data-t="tLogs" aria-selected="false">個人感情表現ログ</button>
+    <button class="tab" role="tab" data-t="tRes" aria-selected="false">比較の結果</button>
+  </div>
+
+  <!-- ① 動き制作ページの設定 -->
+  <div class="tabpanel" id="tMake">
+    <div class="sub">
+      <div>
+        <div class="card flat">
+          <h2><span class="num">1</span>ロボットと感情</h2>
+          <label class="f" style="max-width:420px">条件名 <small>（データの見分け用。参加者には見えません）</small><input type="text" id="mName" placeholder="例：本実験2026冬"></label>
+          <h3>ロボット <small class="mute">（複数可・押した順に番号）</small></h3>
+          <div class="row" id="mRobots"></div>
+          <div id="mSkinBox" class="hidden"><h3>くるみちゃんの見た目</h3><div class="row" id="mSkins"></div>
+            <p class="mute" style="margin-top:6px">動きは同じで、見た目だけが変わります。どちらで作ったかはログの skin 列に残り、比較ページでも同じ見た目で出ます。</p></div>
+          <h3>感情 <small class="mute">（複数可）</small></h3>
+          <div class="row" id="mEmos"></div>
+          <h3>組み合わせ（ロボット×感情）の順番</h3>
+          <div class="row" id="mOrder"></div>
+        </div>
+        <div class="card flat">
+          <h2><span class="num">2</span>① 学習のパート</h2>
+          <p class="mute">動きを見て「この感情をどのくらい表しているか」を7段階で答えてもらい、その人の評価のくせ（モデル）を学習します。</p>
+          <div class="row">
+            <label class="f">1組み合わせの試行数<input type="number" id="mNLearn" min="6" max="120" value="30"></label>
+            <label class="f">前半（均等に探索）の割合 %<input type="number" id="mExplore" min="30" max="100" value="67"></label>
+            <label class="f">答えられるまでの時間（秒）<input type="number" id="mMinView" min="0" max="10" step="0.5" value="1.5"></label>
+          </div>
+        </div>
+        <div class="card flat">
+          <h2><span class="num">3</span>② 確認のパート（事後評価）</h2>
+          <p class="mute">学習した動きを見せて、合格点以上の動きが「ログに残す数」だけ集まるまで評価してもらいます。上限まで集まらなければ、点数の高い順に残し「不完全」とします。確認の点数は学習には使いません。</p>
+          <div class="row">
+            <label class="f">尺度（何段階）<input type="number" id="mScale" min="3" max="10" value="10"></label>
+            <label class="f">合格点（以上）<input type="number" id="mThr" min="1" max="10" value="8"></label>
+            <label class="f">ログに残す数<input type="number" id="mK" min="1" max="30" value="10"></label>
+            <label class="f">確認の上限回数<input type="number" id="mMax" min="1" max="80" value="30"></label>
+          </div>
+          <h3>見せる動きのバリエーション</h3>
+          <div class="row" id="mWidth"></div>
+        </div>
+        <div class="card flat">
+          <h2><span class="num">4</span>表示</h2>
+          <label class="check"><input type="checkbox" id="mProg" checked> 進み具合（何問目か）を表示する</label>
+          <label class="f" style="margin-top:12px">説明文 <small>（空なら標準の文）</small><textarea id="mIntro"></textarea></label>
+          <div class="row" style="margin-top:10px">
+            <label class="f">尺度の左端<input type="text" id="mEndL" value="まったく表していない"></label>
+            <label class="f">尺度の右端<input type="text" id="mEndR" value="とてもよく表している"></label>
+          </div>
+        </div>
+        <div class="note" id="mEst"></div>
+        <p class="err hidden" id="mErr"></p>
+        <div class="row end"><button class="btn" id="mSave">この設定を保存する</button></div>
+        <div id="mUrls" class="card hidden"></div>
+      </div>
+      <div>
+        <div class="card flat prev">
+          <h3 style="margin-top:0">ロボットのプレビュー</h3>
+          <div class="stage"><canvas id="cvPrev"></canvas></div>
+          <p class="mute" id="prevName" style="margin-top:6px">ロボットを押すと動きます</p>
+        </div>
+        <div class="card flat">
+          <h3 style="margin-top:0">保存済みの設定</h3>
+          <div class="saved" id="mSaved"><p class="mute">「データを読み込む」を押すと表示されます</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ② 動き比較ページの設定 -->
+  <div class="tabpanel hidden" id="tComp">
+    <div class="sub">
+      <div>
+        <div class="card flat">
+          <h2><span class="num">1</span>だれとだれの動きを比べるか</h2>
+          <label class="f" style="max-width:420px">条件名 <small>（データの見分け用）</small><input type="text" id="cName" placeholder="例：ペア01"></label>
+          <div class="grid2" style="margin-top:12px">
+            <div class="note" style="margin:0">
+              <b>本人（正解）</b>
+              <label class="f" style="margin-top:6px">参加者<select id="cTarget"></select></label>
+              <label class="f" style="margin-top:6px">問題文に入る名前 <small>（「さん」は問題文の側に書きます）</small><input type="text" id="cTName" placeholder="例：ゆうと"></label>
+            </div>
+            <div class="note mint" style="margin:0">
+              <b>比較相手</b>
+              <label class="f" style="margin-top:6px">参加者<select id="cDistr"></select></label>
+              <small>比較相手の名前は参加者には出しません</small>
+            </div>
+          </div>
+        </div>
+        <div class="card flat">
+          <h2><span class="num">2</span>比べる組み合わせ（ロボット×感情）</h2>
+          <p class="mute">2人の両方にログがある組み合わせだけ選べます（複数可）。参加者ごとにランダムな順番で、組み合わせごとにまとめて出題します。</p>
+          <div id="cCombos"><p class="mute">本人と比較相手を選んでください</p></div>
+          <div id="cIncWarn" class="note warn hidden"></div>
+        </div>
+        <div class="card flat">
+          <h2><span class="num">3</span>問題と表示</h2>
+          <label class="f">問題文 <small>{name}＝名前、{emotion}＝感情、{robot}＝ロボット名に置きかわります</small><textarea id="cQ"></textarea></label>
+          <p class="mute" id="cQPrev"></p>
+          <label class="f">説明文 <small>（{name} が使えます）</small><textarea id="cIntro"></textarea></label>
+          <div class="row" style="margin-top:10px">
+            <label class="f">1組み合わせの問題数<input type="number" id="cN" min="1" max="60" value="10"></label>
+            <label class="f">選べるまでの時間（秒）<input type="number" id="cMinView" min="0" max="10" step="0.5" value="2"></label>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <label class="check"><input type="checkbox" id="cConf" checked> 確信度（4段階）を聞く</label>
+            <label class="check"><input type="checkbox" id="cProg" checked> 進み具合を表示する</label>
+          </div>
+          <p class="mute" style="margin-top:8px">参加者には、最初に基礎情報と「相手との関係」「知り合ってからの年数」「IOS尺度（図）」を聞きます。</p>
+        </div>
+        <p class="err hidden" id="cErr"></p>
+        <div class="row end"><button class="btn" id="cSave">この設定を保存する</button></div>
+        <div id="cUrls" class="card hidden"></div>
+      </div>
+      <div>
+        <div class="card flat">
+          <h3 style="margin-top:0">保存済みの設定</h3>
+          <div class="saved" id="cSaved"><p class="mute">「データを読み込む」を押すと表示されます</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 個人感情表現ログ -->
+  <div class="tabpanel hidden" id="tLogs">
+    <div class="row between">
+      <label class="check"><input type="checkbox" id="lLatest" checked> 各参加者の最新の版だけ表示</label>
+      <div class="row">
+        <button class="btn ghost sm" id="csvLogs">ログのCSV（1行＝1動き）</button>
+        <button class="btn ghost sm" id="csvMakeTr">制作ページの全試行CSV</button>
+        <button class="btn ghost sm" id="csvMakeSes">制作ページの参加者CSV</button>
+      </div>
+    </div>
+    <div class="stat" id="lStat"></div>
+    <div class="sub">
+      <div class="tbl" id="lTable"><p class="mute" style="padding:12px">「データを読み込む」を押すと表示されます</p></div>
+      <div class="card flat prev" style="margin-top:0">
+        <div id="lHead"><p class="mute">行を押すと、そのログの動きを再生できます</p></div>
+        <div class="stage hidden" id="lStage"><canvas id="cvLog"></canvas></div>
+        <div id="lDetail"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 比較の結果 -->
+  <div class="tabpanel hidden" id="tRes">
+    <div class="row between">
+      <label class="f">設定で絞る<select id="rCfg"><option value="">すべて</option></select></label>
+      <div class="row">
+        <button class="btn ghost sm" id="csvAns">回答CSV（1行＝1問）</button>
+        <button class="btn ghost sm" id="csvSum">集計CSV（1行＝参加者×組み合わせ）</button>
+        <button class="btn ghost sm" id="csvCmpSes">比較ページの参加者CSV</button>
+      </div>
+    </div>
+    <div class="stat" id="rStat"></div>
+    <h3>組み合わせ（ロボット×感情）ごと</h3>
+    <div class="tbl" id="rCond"></div>
+    <p class="mute" style="margin-top:6px">p 値は全回答をまとめた二項検定（50%との比較）の目安です。同じ参加者の回答をまとめて数えているので、論文では参加者を単位にした検定（参加者ごとの正答率を50%と比べる、混合効果モデルなど）をおすすめします。</p>
+    <h3>参加者ごと</h3>
+    <div class="tbl" id="rRater"></div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="js/three.min.js"></script>
+<script src="js/robots.js"></script>
+<script src="js/model.js"></script>
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script>
+(function(){
+'use strict';
+const {$,esc,show,fill,pvec}=U;
+const ROBOTS=Object.keys(RB.ROB),EMOS=RB.EMO;
+const DEF_Q='あなたの友達の{name}さんが「{emotion}」を表した動きは、どちらですか？';
+const DEF_INTRO='これから、ロボットの動きを2つずつ見てもらいます。どちらか一方は、{name}さんが「この感情ならこう動く」と選んだ動きです。';
+const base=location.href.replace(/[^/]*([?#].*)?$/,'');
+let KEY='',D={logs:[],make_sessions:[],make_trials:[],compare_sessions:[],compare_trials:[],configs:[]},loaded=false;
+
+/* ---------- タブ ---------- */
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>{x.setAttribute('aria-selected',x===t);show(x.dataset.t,x===t)});
+});
+
+/* ---------- モード・管理キー ---------- */
+$('modeTag').textContent=API.demo()?'デモモード':'スプレッドシートに接続';
+show('demoBox',API.demo());
+KEY=sessionStorage.getItem('emo2_key')||'';$('key').value=KEY;
+$('keyBtn').onclick=()=>loadAll(true);
+$('key').addEventListener('keydown',e=>{if(e.key==='Enter')loadAll(true)});
+async function loadAll(fromBtn){
+  KEY=$('key').value.trim();$('keyMsg').textContent='読み込んでいます…';
+  try{
+    await API.checkKey(KEY);sessionStorage.setItem('emo2_key',KEY);
+    const [logs,ms,mt,cs,ct,cf]=await Promise.all(['logs','make_sessions','make_trials','compare_sessions','compare_trials'].map(t=>API.query(KEY,t)).concat([API.listConfigs(KEY)]));
+    D={logs,make_sessions:ms,make_trials:mt,compare_sessions:cs,compare_trials:ct,configs:cf};loaded=true;
+    $('keyMsg').textContent=`読み込みました（ログ ${logs.length}件・比較の回答 ${ct.length}件）`;
+    renderSaved();renderPeople();renderLogs();renderResults();
+  }catch(e){$('keyMsg').innerHTML='<span class="err">'+esc(e.message)+'</span>'}
+}
+if(API.demo()||KEY)loadAll();
+
+/* =================== ① 動き制作ページの設定 =================== */
+let mRob=[],mEmo=[],mOrd='random',mWid='normal',mSkin='bare';
+const SKINS=RB.ROB.kurumi.skins;const skinOf=k=>k==='kurumi'?mSkin:'';
+const showPrev=k=>{prev.show(k,RB.ROB[k].demo,skinOf(k));$('prevName').textContent=RB.ROB[k].name+(RB.skinName(k,skinOf(k))&&skinOf(k)!=='bare'?'・'+RB.skinName(k,skinOf(k)):'')+'（見本の動き・ドラッグで回せます）'};
+const prev=RB.Player($('cvPrev'),{orbit:true});
+function chipsRender(){
+  $('mRobots').innerHTML=ROBOTS.map(k=>{const i=mRob.indexOf(k);return `<button class="chip" data-k="${k}" aria-pressed="${i>=0}">${RB.ROB[k].name}${i>=0?`<span class="n">${i+1}</span>`:''}</button>`}).join('');
+  show('mSkinBox',mRob.includes('kurumi'));$('mSkins').innerHTML=Object.keys(SKINS).map(k=>`<button class="chip" data-k="${k}" aria-pressed="${mSkin===k}">${SKINS[k].name}</button>`).join('');
+  $('mEmos').innerHTML=EMOS.map(e=>`<button class="chip" data-k="${e.k}" aria-pressed="${mEmo.includes(e.k)}">${e.ja}</button>`).join('');
+  $('mOrder').innerHTML=[['random','参加者ごとにランダム'],['fixed','固定（ロボットの番号順）']].map(([k,t])=>`<button class="chip" data-k="${k}" aria-pressed="${mOrd===k}">${t}</button>`).join('');
+  $('mWidth').innerHTML=[['narrow','控えめ（確かさ優先）'],['normal','標準'],['wide','大きめ（ちがい優先）']].map(([k,t])=>`<button class="chip" data-k="${k}" aria-pressed="${mWid===k}">${t}</button>`).join('');
+  estimate();
+}
+$('mRobots').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.k;mRob=mRob.includes(k)?mRob.filter(x=>x!==k):[...mRob,k];
+  if(mRob.includes(k))showPrev(k);chipsRender()};
+$('mSkins').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;mSkin=b.dataset.k;if(mRob.includes('kurumi'))showPrev('kurumi');chipsRender()};
+$('mEmos').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.k;mEmo=mEmo.includes(k)?mEmo.filter(x=>x!==k):[...mEmo,k];chipsRender()};
+$('mOrder').onclick=e=>{const b=e.target.closest('.chip');if(b){mOrd=b.dataset.k;chipsRender()}};
+$('mWidth').onclick=e=>{const b=e.target.closest('.chip');if(b){mWid=b.dataset.k;chipsRender()}};
+['mNLearn','mK','mMax','mScale','mThr'].forEach(id=>$(id).addEventListener('input',estimate));
+function mForm(){
+  return {kind:'make',name:$('mName').value.trim(),robots:mRob.slice(),skins:mRob.includes('kurumi')?{kurumi:mSkin}:{},emotions:mEmo.slice(),comboOrder:mOrd,
+    nLearn:+$('mNLearn').value,exploreRatio:+$('mExplore').value/100,minViewSec:+$('mMinView').value,
+    postScale:+$('mScale').value,threshold:+$('mThr').value,logSize:+$('mK').value,maxPost:+$('mMax').value,variantWidth:mWid,
+    showProgress:$('mProg').checked,intro:$('mIntro').value.trim(),endL:$('mEndL').value.trim(),endR:$('mEndR').value.trim()};
+}
+function estimate(){
+  const c=mForm(),n=c.robots.length*c.emotions.length;
+  if(!n){$('mEst').textContent='ロボットと感情を選ぶと、所要時間の目安が出ます。';return}
+  const lo=n*(c.nLearn+c.logSize)*4.5/60,hi=n*(c.nLearn+c.maxPost)*4.5/60;
+  $('mEst').innerHTML=`${c.robots.length}ロボット × ${c.emotions.length}感情 ＝ <b>${n}組み合わせ</b>。1組み合わせ：学習 ${c.nLearn}回 ＋ 確認 ${c.logSize}〜${c.maxPost}回。<br>所要時間の目安：<b>約${Math.round(lo)}〜${Math.round(hi)}分</b>（1回4.5秒として）${hi>45?'　<span class="err">長めです。組み合わせか回数を減らすことも考えてください</span>':''}`;
+}
+function mCheck(c){
+  if(!c.robots.length)return 'ロボットを1つ以上選んでください';
+  if(!c.emotions.length)return '感情を1つ以上選んでください';
+  if(!(c.nLearn>=6))return '学習の試行数は6以上にしてください';
+  if(!(c.postScale>=3&&c.postScale<=10))return '尺度は3〜10段階にしてください';
+  if(!(c.threshold>=1&&c.threshold<=c.postScale))return '合格点は1〜尺度の段階数の間にしてください';
+  if(!(c.logSize>=1))return 'ログに残す数は1以上にしてください';
+  if(!(c.maxPost>=c.logSize))return '確認の上限回数は、ログに残す数以上にしてください';
+  return '';
+}
+$('mSave').onclick=async()=>{
+  const c=mForm(),err=mCheck(c);$('mErr').textContent=err;show('mErr',!!err);if(err)return;
+  $('mSave').disabled=true;
+  try{const r=await API.saveConfig(KEY,c);
+    $('mUrls').innerHTML=`<h3 style="margin-top:0">保存しました（設定ID：${r.id}）</h3><p class="mute">参加者には次のどちらかのURLを伝えてください。</p>
+      ${urlRow('この設定に固定',base+'make.html?c='+r.id)}${urlRow('常に最新の制作ページ設定',base+'make.html')}`;show('mUrls',true);
+    if(loaded)loadAll();
+  }catch(e){$('mErr').textContent='保存できませんでした：'+e.message;show('mErr',true)}
+  $('mSave').disabled=false;
+};
+function urlRow(label,u){return `<div class="url"><span class="badge gray" style="flex:none">${label}</span><input type="text" readonly value="${esc(u)}"><button class="btn ghost sm" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(u)}');this.textContent='コピーしました'">コピー</button><a class="btn ghost sm" style="display:inline-grid;place-items:center;text-decoration:none" href="${esc(u)}" target="_blank" rel="noopener">開く</a></div>`}
+function mLoad(c){
+  $('mName').value=c.name||'';mRob=(c.robots||[]).slice();mEmo=(c.emotions||[]).slice();mOrd=c.comboOrder||'random';mWid=c.variantWidth||'normal';mSkin=(c.skins&&SKINS[c.skins.kurumi])?c.skins.kurumi:'bare';
+  $('mNLearn').value=c.nLearn;$('mExplore').value=Math.round((c.exploreRatio??0.67)*100);$('mMinView').value=c.minViewSec??1.5;
+  $('mScale').value=c.postScale;$('mThr').value=c.threshold;$('mK').value=c.logSize;$('mMax').value=c.maxPost;
+  $('mProg').checked=c.showProgress!==false;$('mIntro').value=c.intro||'';$('mEndL').value=c.endL||'まったく表していない';$('mEndR').value=c.endR||'とてもよく表している';
+  chipsRender();window.scrollTo({top:0,behavior:'smooth'});
+}
+chipsRender();
+
+/* =================== ② 動き比較ページの設定 =================== */
+/* 参加者×ロボット×感情の「最新のログ」 */
+function latestLogs(){const m={};D.logs.forEach(r=>{m[r.participant+'|'+r.robot+'|'+r.emotion]=r});return m}
+function renderPeople(){
+  const ppl=[...new Set(D.logs.map(r=>String(r.participant)))];
+  const opt=(sel)=>'<option value="">— 選んでください —</option>'+ppl.map(p=>`<option ${p===sel?'selected':''}>${esc(p)}</option>`).join('');
+  const t=$('cTarget').value,d=$('cDistr').value;$('cTarget').innerHTML=opt(t);$('cDistr').innerHTML=opt(d);renderCombos();
+}
+let cSel=[];
+$('cTarget').onchange=()=>{if(!$('cTName').value||$('cTName').dataset.auto){$('cTName').value=$('cTarget').value;$('cTName').dataset.auto='1'}cSel=[];renderCombos()};
+$('cTName').addEventListener('input',()=>{delete $('cTName').dataset.auto;qPrev()});
+$('cDistr').onchange=()=>{cSel=[];renderCombos()};
+function renderCombos(){
+  const t=$('cTarget').value,d=$('cDistr').value,L=latestLogs();
+  if(!t||!d){$('cCombos').innerHTML='<p class="mute">本人と比較相手を選んでください</p>';show('cIncWarn',false);return}
+  if(t===d){$('cCombos').innerHTML='<p class="err">本人と比較相手に同じ人が選ばれています</p>';return}
+  let h='<div class="combo"><span></span>'+EMOS.map(e=>`<span class="h">${e.ja}</span>`).join('');
+  ROBOTS.forEach(r=>{h+=`<span class="h" style="text-align:left">${RB.ROB[r].name}</span>`;
+    EMOS.forEach(e=>{const a=L[t+'|'+r+'|'+e.k],b=L[d+'|'+r+'|'+e.k],k=r+'|'+e.k,ok=a&&b;
+      const inc=ok&&(a.status==='incomplete'||b.status==='incomplete');
+      h+=`<button class="cell" data-k="${k}" ${ok?'':'disabled'} aria-pressed="${cSel.includes(k)}">${ok?(inc?'⚠ 不完全':'✓ 選べる'):'—'}</button>`})});
+  $('cCombos').innerHTML=h+'</div>';
+  const incs=cSel.filter(k=>{const [r,e]=k.split('|');return L[t+'|'+r+'|'+e].status==='incomplete'||L[d+'|'+r+'|'+e].status==='incomplete'});
+  const mix=cSel.filter(k=>{const [r,e]=k.split('|');return skinKey(L[t+'|'+r+'|'+e])!==skinKey(L[d+'|'+r+'|'+e])});
+  $('cIncWarn').innerHTML=[incs.length?`選んだ組み合わせのうち ${incs.length} つに「不完全」なログが含まれます。そのまま使えますが、回答データの incomplete_used 列などに記録されます。`:'',
+    mix.length?`選んだ組み合わせのうち ${mix.length} つは、2人がちがう見た目（骨格のまま／着ぐるみ）でログを作っています。比較ページでは2つとも本人のログの見た目で出します。`:''].filter(Boolean).join('<br>');
+  show('cIncWarn',incs.length+mix.length>0);qPrev();
+}
+$('cCombos').onclick=e=>{const b=e.target.closest('.cell');if(!b||b.disabled)return;const k=b.dataset.k;cSel=cSel.includes(k)?cSel.filter(x=>x!==k):[...cSel,k];renderCombos()};
+$('cQ').value=DEF_Q;$('cIntro').value=DEF_INTRO;
+$('cQ').addEventListener('input',qPrev);
+function qPrev(){const k=cSel[0]||'kurumi|joy',[r,e]=k.split('|');$('cQPrev').textContent='例：'+fill($('cQ').value||DEF_Q,{name:$('cTName').value||'〇〇',emotion:RB.emo(e).ja,robot:RB.ROB[r].name})}
+qPrev();
+const skinKey=row=>(row&&row.skin&&row.skin!=='bare')?String(row.skin):''; // 古いログ（skin 列なし）は骨格のまま
+const snap=row=>({log_id:row.log_id,status:row.status,motions:JSON.parse(row.motions_json||'[]').map(m=>m.params)});
+$('cSave').onclick=async()=>{
+  const t=$('cTarget').value,d=$('cDistr').value,name=$('cTName').value.trim(),L=latestLogs();
+  const err=!t?'本人を選んでください':!d?'比較相手を選んでください':t===d?'本人と比較相手は別の人にしてください':!name?'問題文に入る名前を入れてください':!cSel.length?'比べる組み合わせを1つ以上選んでください':!(+$('cN').value>=1)?'問題数は1以上にしてください':'';
+  $('cErr').textContent=err;show('cErr',!!err);if(err)return;
+  // ログの中身（動き）を設定に写して保存する：あとでログが増えても、参加者が見る動きは変わらない
+  const conds=cSel.map(k=>{const [r,e]=k.split('|');return {robot:r,emotion:e,skin:skinKey(L[t+'|'+r+'|'+e]),t:snap(L[t+'|'+r+'|'+e]),d:snap(L[d+'|'+r+'|'+e])}});
+  const c={kind:'compare',name:$('cName').value.trim(),target:{participant:t,name},distractor:{participant:d},conditions:conds,
+    question:$('cQ').value.trim()||DEF_Q,intro:$('cIntro').value.trim()||DEF_INTRO,nTrials:+$('cN').value,minViewSec:+$('cMinView').value,
+    askConfidence:$('cConf').checked,showProgress:$('cProg').checked};
+  $('cSave').disabled=true;
+  try{const r=await API.saveConfig(KEY,c);
+    $('cUrls').innerHTML=`<h3 style="margin-top:0">保存しました（設定ID：${r.id}）</h3><p class="mute">このURLを、比較をしてもらう参加者に伝えてください。</p>${urlRow('比較ページ',base+'compare.html?c='+r.id)}`;show('cUrls',true);
+    if(loaded)loadAll();
+  }catch(e){$('cErr').textContent='保存できませんでした：'+e.message;show('cErr',true)}
+  $('cSave').disabled=false;
+};
+function cLoad(c){
+  $('cName').value=c.name||'';
+  if(![...$('cTarget').options].some(o=>o.value===c.target.participant)){alert('この設定の参加者のログが見つかりません');return}
+  $('cTarget').value=c.target.participant;$('cDistr').value=c.distractor.participant;$('cTName').value=c.target.name;delete $('cTName').dataset.auto;
+  cSel=c.conditions.map(x=>x.robot+'|'+x.emotion);$('cQ').value=c.question;$('cIntro').value=c.intro;$('cN').value=c.nTrials;$('cMinView').value=c.minViewSec;
+  $('cConf').checked=c.askConfidence!==false;$('cProg').checked=c.showProgress!==false;renderCombos();window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* 保存済みの設定一覧 */
+function renderSaved(){
+  const fmt=s=>s?new Date(s).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  const list=k=>D.configs.filter(x=>x.config.kind===k);
+  const mk=list('make'),cp=list('compare');
+  $('mSaved').innerHTML=mk.length?mk.map((x,i)=>`<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b>${esc(x.config.name||'(名前なし)')}</b><br><small>${x.id}・${fmt(x.savedAt)}・${x.config.robots.map(r=>RB.ROB[r].name+(x.config.skins&&x.config.skins[r]&&x.config.skins[r]!=='bare'?'（'+RB.skinName(r,x.config.skins[r])+'）':'')).join('/')}・${x.config.emotions.map(e=>RB.emo(e).ja).join('/')}</small></div><button class="btn ghost sm" data-i="${i}">読み込む</button></div>`).join(''):'<p class="mute">まだありません</p>';
+  $('mSaved').onclick=e=>{const b=e.target.closest('button');if(b)mLoad(mk[+b.dataset.i].config)};
+  $('cSaved').innerHTML=cp.length?cp.map((x,i)=>`<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b>${esc(x.config.name||'(名前なし)')}</b><br><small>${x.id}・${fmt(x.savedAt)}・本人 ${esc(x.config.target.participant)} vs ${esc(x.config.distractor.participant)}・${x.config.conditions.length}組み合わせ</small></div><span class="row" style="gap:6px"><button class="btn ghost sm" data-i="${i}">読み込む</button><button class="btn ghost sm" data-u="${i}">URL</button></span></div>`).join(''):'<p class="mute">まだありません</p>';
+  $('cSaved').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.u!=null){const x=cp[+b.dataset.u];$('cUrls').innerHTML=`<h3 style="margin-top:0">${esc(x.config.name||x.id)}</h3>${urlRow('比較ページ',base+'compare.html?c='+x.id)}`;show('cUrls',true);$('cUrls').scrollIntoView({behavior:'smooth'})}
+    else cLoad(cp[+b.dataset.i].config)};
+  $('rCfg').innerHTML='<option value="">すべて</option>'+cp.map(x=>`<option value="${x.id}">${esc(x.config.name||x.id)}（${esc(x.config.target.participant)} vs ${esc(x.config.distractor.participant)}）</option>`).join('');
+}
+
+/* =================== 個人感情表現ログ =================== */
+const stBadge=s=>s==='complete'?'<span class="badge ok">完全</span>':'<span class="badge ng">不完全</span>';
+let lRows=[],lPlayer=null;
+$('lLatest').onchange=()=>renderLogs();
+function renderLogs(){
+  const L=latestLogs(),latestIds=new Set(Object.values(L).map(r=>r.log_id));
+  lRows=($('lLatest').checked?D.logs.filter(r=>latestIds.has(r.log_id)):D.logs.slice()).slice().reverse();
+  const ver={};D.logs.forEach(r=>{(ver[r.participant]=ver[r.participant]||new Set()).add(r.session_id)});
+  const ppl=Object.keys(ver).length,inc=Object.values(L).filter(r=>r.status==='incomplete').length;
+  $('lStat').innerHTML=`<div><small>参加者</small><b>${ppl}人</b></div><div><small>ログ（最新の版）</small><b>${Object.keys(L).length}件</b></div><div><small>うち「不完全」</small><b>${inc}件</b></div>`;
+  if(!lRows.length){$('lTable').innerHTML='<p class="mute" style="padding:12px">まだログがありません</p>';return}
+  $('lTable').innerHTML='<table><tr><th>参加者</th><th>ロボット</th><th>感情</th><th>状態</th><th class="num">合格/確認</th><th class="num">合格点</th><th class="num">版</th><th>日時</th></tr>'+
+    lRows.map((r,i)=>`<tr class="click" data-i="${i}"><td>${esc(r.participant)}</td><td>${RB.ROB[r.robot]?.name||r.robot}${skinKey(r)?'<br><small>'+esc(RB.skinName(r.robot,r.skin)||r.skin)+'</small>':''}</td><td>${RB.emo(r.emotion)?.ja||r.emotion}</td><td>${stBadge(r.status)}</td><td class="num">${r.n_pass} / ${r.n_post}</td><td class="num">${r.threshold}/${r.post_scale}</td><td class="num">${ver[r.participant].size}</td><td><small>${r.timestamp?new Date(r.timestamp).toLocaleString('ja-JP'):''}</small></td></tr>`).join('')+'</table>';
+  $('lTable').onclick=e=>{const tr=e.target.closest('tr.click');if(!tr)return;$('lTable').querySelectorAll('tr').forEach(x=>x.classList.toggle('sel',x===tr));logDetail(lRows[+tr.dataset.i])};
+}
+function logDetail(r){
+  const ms=JSON.parse(r.motions_json||'[]');
+  $('lHead').innerHTML=`<h3 style="margin-top:0">${esc(r.participant)}・${RB.ROB[r.robot].name}・${RB.emo(r.emotion).ja} ${stBadge(r.status)}</h3>`;show('lStage',true);
+  $('lDetail').innerHTML=`<div class="mbtn" id="lM">${ms.map((m,i)=>`<button class="chip" data-i="${i}" aria-pressed="${i===0}">${m.rank}</button>`).join('')}</div>
+    <p class="mute" id="lMInfo"></p>
+    <div class="tbl"><table><tr><th class="num">番号</th><th class="num">評価</th><th class="num">予測(1〜7)</th><th>合格</th></tr>${ms.map(m=>`<tr><td class="num">${m.rank}</td><td class="num">${m.rating} / ${r.post_scale}</td><td class="num">${(+m.predicted_learn).toFixed(2)}</td><td>${m.pass?'○':'—'}</td></tr>`).join('')}</table></div>
+    <p class="mute" style="margin-top:8px">学習 ${r.n_learn}試行・モデルの当てはまり R² = ${r.r2}</p>`;
+  lPlayer=lPlayer||RB.Player($('cvLog'),{orbit:true});
+  const play=i=>{lPlayer.show(r.robot,pvec(r.robot,ms[i].params),skinKey(r));$('lMInfo').textContent=`${ms[i].rank}番：本人の評価 ${ms[i].rating} / ${r.post_scale}`;$('lM').querySelectorAll('.chip').forEach((b,j)=>b.setAttribute('aria-pressed',j===i))};
+  $('lM').onclick=e=>{const b=e.target.closest('.chip');if(b)play(+b.dataset.i)};if(ms.length)play(0);
+}
+
+/* =================== 比較の結果 =================== */
+$('rCfg').onchange=()=>renderResults();
+const sesMap=()=>{const m={};D.compare_sessions.forEach(s=>m[s.session_id]=s);return m};
+function resRows(){const f=$('rCfg').value;return D.compare_trials.filter(r=>!f||r.config_id===f)}
+const pct=v=>Number.isFinite(v)?(v*100).toFixed(1)+'%':'—';
+const bar=v=>`<div class="bar" style="width:140px"><i style="width:${(v||0)*100}%"></i><u style="left:50%"></u></div>`;
+function group(rows,keyf){const g={};rows.forEach(r=>{const k=keyf(r);(g[k]=g[k]||[]).push(r)});return g}
+function renderResults(){
+  const rows=resRows(),S=sesMap();
+  const raters=[...new Set(rows.map(r=>r.session_id))];
+  const acc=rows.length?rows.filter(r=>+r.correct===1).length/rows.length:NaN;
+  const rAcc=Object.values(group(rows,r=>r.session_id)).map(g=>g.filter(r=>+r.correct===1).length/g.length);
+  const above=rAcc.filter(v=>v>0.5).length;
+  $('rStat').innerHTML=`<div><small>参加者（比較した人）</small><b>${raters.length}人</b></div><div><small>回答数</small><b>${rows.length}</b></div>
+    <div><small>全体の正答率（まとめて）</small><b>${pct(acc)}</b></div><div><small>参加者ごとの正答率の平均</small><b>${pct(rAcc.reduce((a,b)=>a+b,0)/rAcc.length)}</b></div>
+    <div><small>50%を超えた参加者</small><b>${above} / ${rAcc.length}人</b></div>`;
+  if(!rows.length){$('rCond').innerHTML=$('rRater').innerHTML='<p class="mute" style="padding:12px">まだ回答がありません</p>';return}
+  const gc=group(rows,r=>r.robot+'|'+r.emotion);
+  $('rCond').innerHTML='<table><tr><th>ロボット</th><th>感情</th><th class="num">参加者</th><th class="num">回答</th><th class="num">正答</th><th>正答率（線＝50%）</th><th class="num"></th><th class="num">p</th><th class="num">確信度の平均</th><th>不完全ログ</th></tr>'+
+    Object.entries(gc).map(([k,g])=>{const [r,e]=k.split('|'),c=g.filter(x=>+x.correct===1).length,cf=g.filter(x=>x.confidence!=='').map(x=>+x.confidence);
+      return `<tr><td>${RB.ROB[r]?.name||r}</td><td>${RB.emo(e)?.ja||e}</td><td class="num">${new Set(g.map(x=>x.session_id)).size}</td><td class="num">${g.length}</td><td class="num">${c}</td><td>${bar(c/g.length)}</td><td class="num">${pct(c/g.length)}</td><td class="num">${U.pfmt(U.binomP(c,g.length))}</td><td class="num">${cf.length?(cf.reduce((a,b)=>a+b,0)/cf.length).toFixed(2):'—'}</td><td>${g.some(x=>+x.incomplete_used===1)?'<span class="badge ng">あり</span>':''}</td></tr>`}).join('')+'</table>';
+  const gr=group(rows,r=>r.session_id);
+  $('rRater').innerHTML='<table><tr><th>参加者</th><th>本人</th><th>比較相手</th><th>関係</th><th class="num">年数</th><th class="num">IOS</th><th class="num">回答</th><th>正答率</th><th class="num"></th><th class="num">確信度</th><th>不完全ログ</th><th>日時</th></tr>'+
+    Object.entries(gr).map(([sid,g])=>{const s=S[sid]||{},c=g.filter(x=>+x.correct===1).length,cf=g.filter(x=>x.confidence!=='').map(x=>+x.confidence);
+      return `<tr><td>${esc(g[0].rater)}</td><td>${esc(g[0].target_name)}（${esc(g[0].target)}）</td><td>${esc(g[0].distractor)}</td><td>${esc(s.relation||'')}${s.relation_other?'：'+esc(s.relation_other):''}</td><td class="num">${s.years_known??''}</td><td class="num">${s.ios??''}</td><td class="num">${g.length}</td><td>${bar(c/g.length)}</td><td class="num">${pct(c/g.length)}</td><td class="num">${cf.length?(cf.reduce((a,b)=>a+b,0)/cf.length).toFixed(2):'—'}</td><td>${g.some(x=>+x.incomplete_used===1)?'<span class="badge ng">あり</span>':''}</td><td><small>${g[0].timestamp?new Date(g[0].timestamp).toLocaleString('ja-JP'):''}</small></td></tr>`}).join('')+'</table>';
+}
+
+/* =================== CSV =================== */
+const stamp=()=>new Date().toISOString().slice(0,10).replace(/-/g,'');
+const need=()=>{if(!loaded){alert('先に「データを読み込む」を押してください');return false}return true};
+const robotName=r=>RB.ROB[r]?.name||r,emoJa=e=>RB.emo(e)?.ja||e;
+$('csvLogs').onclick=()=>{if(!need())return;
+  const L=latestLogs(),latest=new Set(Object.values(L).map(r=>r.log_id)),out=[];
+  D.logs.forEach(r=>JSON.parse(r.motions_json||'[]').forEach(m=>{
+    const p={};Object.entries(m.params||{}).forEach(([k,v])=>p['p_'+k]=v);
+    out.push({participant:r.participant,gender:r.gender,age:r.age,session_id:r.session_id,log_id:r.log_id,latest:latest.has(r.log_id)?1:0,condition:r.condition,config_id:r.config_id,
+      robot:r.robot,robot_name:robotName(r.robot),skin:r.skin||'',emotion:r.emotion,emotion_ja:emoJa(r.emotion),status:r.status,status_ja:r.status==='complete'?'完全':'不完全',
+      threshold:r.threshold,post_scale:r.post_scale,n_pass:r.n_pass,n_post:r.n_post,n_learn:r.n_learn,r2:r.r2,
+      rank:m.rank,rating:m.rating,predicted_learn:m.predicted_learn,pass:m.pass,...p})}));
+  U.download(`個人感情表現ログ_${stamp()}.csv`,U.toCSV(out));
+};
+$('csvMakeTr').onclick=()=>{if(!need())return;
+  const out=D.make_trials.map(r=>{const p={};try{Object.entries(JSON.parse(r.params_json||'{}')).forEach(([k,v])=>p['p_'+k]=v)}catch(e){}
+    const {params_json,...rest}=r;return {...rest,robot_name:robotName(r.robot),emotion_ja:emoJa(r.emotion),...p}});
+  U.download(`制作ページ_全試行_${stamp()}.csv`,U.toCSV(out));
+};
+$('csvMakeSes').onclick=()=>{if(need())U.download(`制作ページ_参加者_${stamp()}.csv`,U.toCSV(D.make_sessions))};
+$('csvCmpSes').onclick=()=>{if(need())U.download(`比較ページ_参加者_${stamp()}.csv`,U.toCSV(D.compare_sessions))};
+const withRater=r=>{const s=sesMap()[r.session_id]||{};return {gender:s.gender,age:s.age,relation:s.relation,relation_other:s.relation_other,years_known:s.years_known,ios:s.ios}};
+$('csvAns').onclick=()=>{if(!need())return;
+  const cols=['timestamp','session_id','rater','gender','age','relation','relation_other','years_known','ios','config_id','condition','target','target_name','distractor',
+    'cond_order','robot','robot_name','skin','emotion','emotion_ja','trial','left','choice','correct','confidence','rt_ms','target_log_id','target_log_status','target_motion','distractor_log_id','distractor_log_status','distractor_motion','incomplete_used'];
+  U.download(`比較_回答_${stamp()}.csv`,U.toCSV(resRows().map(r=>({...r,...withRater(r),robot_name:robotName(r.robot),emotion_ja:emoJa(r.emotion)})),cols));
+};
+$('csvSum').onclick=()=>{if(!need())return;
+  const g=group(resRows(),r=>r.session_id+'|'+r.robot+'|'+r.emotion);
+  const out=Object.values(g).map(a=>{const r=a[0],c=a.filter(x=>+x.correct===1).length,cf=a.filter(x=>x.confidence!=='').map(x=>+x.confidence);
+    return {session_id:r.session_id,rater:r.rater,...withRater(r),config_id:r.config_id,condition:r.condition,target:r.target,target_name:r.target_name,distractor:r.distractor,
+      cond_order:r.cond_order,robot:r.robot,robot_name:robotName(r.robot),skin:r.skin||'',emotion:r.emotion,emotion_ja:emoJa(r.emotion),n:a.length,correct:c,accuracy:+(c/a.length).toFixed(4),
+      mean_confidence:cf.length?+(cf.reduce((s,v)=>s+v,0)/cf.length).toFixed(3):'',mean_rt_ms:Math.round(a.reduce((s,x)=>s+(+x.rt_ms||0),0)/a.length),
+      target_log_status:r.target_log_status,distractor_log_status:r.distractor_log_status,incomplete_used:a.some(x=>+x.incomplete_used===1)?1:0}});
+  U.download(`比較_集計_${stamp()}.csv`,U.toCSV(out));
+};
+
+/* =================== デモ用 =================== */
+$('demoClear').onclick=()=>{if(confirm('このブラウザに保存したデモのデータ（設定・ログ・回答）を全部消します。よいですか？')){API.clearDemo();location.reload()}};
+$('demoFake').onclick=()=>{
+  // 架空の3人：ロボット×感情ごとに「好みの中心」を持ち、そのまわりの10個の動きをログにする（1つだけ「不完全」にする）
+  const rows=[];['架空A','架空B','架空C'].forEach((p,pi)=>{const sid='Sfake'+pi+Date.now().toString(36);
+    ROBOTS.forEach(r=>EMOS.forEach((e,ei)=>{const Dm=RB.ROB[r].P.length,c=[...Array(Dm)].map(Math.random);
+      const inc=pi===2&&ei===0;
+      const ms=[...Array(10)].map((_,i)=>({rank:i+1,params:U.pobj(r,c.map(v=>MD.clip(v+MD.gauss()*0.12))),rating:inc?6-Math.floor(i/3):8+Math.floor(Math.random()*3),predicted_learn:5.5,pass:inc?0:1}));
+      rows.push({log_id:sid+'_'+r+'_'+e.k,session_id:sid,participant:p,gender:'答えない',age:20,config_id:'(架空)',condition:'架空データ',robot:r,skin:r==='kurumi'&&pi<2?'sheep':'',emotion:e.k,
+        status:inc?'incomplete':'complete',n_motions:10,n_pass:inc?0:10,n_post:inc?30:12+pi,post_scale:10,threshold:8,n_learn:30,r2:0.5,motions_json:JSON.stringify(ms)})}))});
+  API.demoPut('logs',rows);loadAll();
+};
+})();
+</script>
+</body>
+</html>

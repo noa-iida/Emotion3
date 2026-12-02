@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>どっちの動き？</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/work.css">
+<style>
+.conf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.conf .lk{font-size:15px;line-height:1.35;padding:6px}
+@media(max-width:620px){.conf{grid-template-columns:repeat(2,1fr)}}
+.side{font-size:22px;font-weight:700;text-align:center;margin:6px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap wide">
+
+<section id="sLoad" class="card center"><p id="loadMsg">準備しています…</p></section>
+
+<!-- 1. 基礎情報 -->
+<section id="sInfo" class="hidden" style="max-width:820px;margin:0 auto">
+  <div class="steps"><span class="on">1 はじめに</span><span>2 あなたと相手</span><span>3 説明</span><span>4 回答</span></div>
+  <span class="eyebrow">どっちの動き？</span>
+  <h1>ようこそ！</h1>
+  <p>最初に、あなたのことを少しだけ教えてください。</p>
+  <div class="card">
+    <div class="grid2">
+      <label class="f">参加者コード<input type="text" id="pid" autocomplete="off" placeholder="例：B01"></label>
+      <label class="f">年齢<input type="number" id="age" min="10" max="100" inputmode="numeric"></label>
+    </div>
+    <h3>性別</h3>
+    <div class="row" id="genderBox"></div>
+    <p class="err hidden" id="infoErr" style="margin-top:12px"></p>
+  </div>
+  <div class="row end"><button class="btn" id="infoNext">つぎへ</button></div>
+</section>
+
+<!-- 2. 相手との関係・IOS -->
+<section id="sRel" class="hidden" style="max-width:820px;margin:0 auto">
+  <div class="steps"><span class="done">1 はじめに</span><span class="on">2 あなたと相手</span><span>3 説明</span><span>4 回答</span></div>
+  <h1><span class="tname"></span>さんとのこと</h1>
+  <div class="card">
+    <h3>Q1. <span class="tname"></span>さんとあなたの関係は？</h3>
+    <div class="row" id="relBox"></div>
+    <input type="text" id="relOther" class="hidden" placeholder="関係を書いてください" style="margin-top:10px;width:100%">
+    <h3 style="margin-top:22px">Q2. 知り合ってから、どのくらいですか？</h3>
+    <div class="row"><input type="number" id="years" min="0" max="99" step="0.5" inputmode="decimal"> <span>年くらい</span><small>（1年未満なら 0.5 など）</small></div>
+    <h3 style="margin-top:22px">Q3. あなたと<span class="tname"></span>さんの関係にいちばん近い図を選んでください</h3>
+    <p class="mute">円が重なるほど、ふたりが近い関係であることを表します。</p>
+    <div class="ios" id="iosBox"></div>
+    <p class="err hidden" id="relErr" style="margin-top:12px"></p>
+  </div>
+  <div class="row between"><button class="btn ghost" id="relBack">← もどる</button><button class="btn" id="relNext">つぎへ</button></div>
+</section>
+
+<!-- 3. 説明 -->
+<section id="sGuide" class="hidden" style="max-width:820px;margin:0 auto">
+  <div class="steps"><span class="done">1 はじめに</span><span class="done">2 あなたと相手</span><span class="on">3 説明</span><span>4 回答</span></div>
+  <h1>やりかた</h1>
+  <div class="card">
+    <p id="introText"></p>
+    <div class="note">
+      ロボットが <b>2つ並んで</b> 同時に動きます。問題文を読んで、あてはまると思う方を選んでください。<br>
+      <span id="gConf">選んだあと、どのくらい自信があるかも答えてください。<br></span>
+      正解は表示されません。迷ったときは、直感で選んでください。
+    </div>
+    <p class="mute">全部で <b id="gTotal"></b> 問です（<span id="gConds"></span>）。</p>
+  </div>
+  <div class="row between"><button class="btn ghost" id="guideBack">← もどる</button><button class="btn" id="guideNext">はじめる</button></div>
+</section>
+
+<!-- 4. 条件のはじめ -->
+<section id="sCond" class="hidden center" style="max-width:820px;margin:0 auto">
+  <div class="card">
+    <p class="mute" id="cNo"></p>
+    <p style="font-size:18px;margin:0" id="cRob"></p>
+    <p class="big" id="cEmo"></p>
+    <button class="btn" id="cGo">スタート</button>
+  </div>
+</section>
+
+<!-- 5. 対比較 -->
+<section id="sPair" class="hidden">
+  <div class="top"><span id="pPart"></span><span id="pNo"></span></div>
+  <div class="prog" id="pProgWrap"><i id="pProg"></i></div>
+  <p class="q" id="pQ" style="margin-top:4px"></p>
+  <div class="pair">
+    <div><div class="stage"><canvas id="cvL"></canvas><span class="tag">左</span></div><button class="btn pick" id="pickL">左の動き</button></div>
+    <div><div class="stage"><canvas id="cvR"></canvas><span class="tag">右</span></div><button class="btn pick" id="pickR">右の動き</button></div>
+  </div>
+  <div id="confBox" class="card flat hidden" style="max-width:820px;margin:16px auto 0">
+    <p class="center" style="font-weight:700;margin-bottom:4px"><span id="chosenSide"></span>を選びました。どのくらい自信がありますか？</p>
+    <div class="conf" id="conf"></div>
+  </div>
+</section>
+
+<!-- 6. おわり -->
+<section id="sEnd" class="hidden center" style="max-width:820px;margin:0 auto">
+  <div class="card">
+    <p class="big">おつかれさまでした</p>
+    <p class="sendst" id="sendSt"></p>
+  </div>
+</section>
+
+</div>
+<script src="config.js"></script>
+<script src="js/three.min.js"></script>
+<script src="js/robots.js"></script>
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script>
+(function(){
+'use strict';
+const {$,esc,uid,qs,show,pvec,fill}=U;
+const SCREENS=['sLoad','sInfo','sRel','sGuide','sCond','sPair','sEnd'];
+const go=id=>{SCREENS.forEach(s=>show(s,s===id));window.scrollTo(0,0)};
+const out=U.Outbox('compare',$('sendSt'));
+const DEF_Q='あなたの友達の{name}さんが「{emotion}」を表した動きは、どちらですか？';
+const DEF_INTRO='これから、ロボットの動きを2つずつ見てもらいます。どちらか一方は、{name}さんが「この感情ならこう動く」と選んだ動きです。';
+const RELS=['友人','家族','恋人・パートナー','同僚・クラスメイト','その他'];
+const CONF=['当てずっぽう','あまり自信がない','やや自信がある','とても自信がある'];
+
+let cfg,info,rel,sessionId,order=[],ci=0,plan=[],ti=0,rows=[],choice=null,t0=0,lockT=null;
+const pL=RB.Player($('cvL')),pR=RB.Player($('cvR'));
+
+(async()=>{
+  try{cfg=await API.getConfig(qs('c'),'compare');if(cfg.kind!=='compare')throw new Error('この設定は動き制作ページ用です')}
+  catch(e){$('loadMsg').innerHTML='<span class="err">設定を読み込めませんでした</span><br><small>'+esc(e.message)+'</small>';return}
+  document.querySelectorAll('.tname').forEach(el=>el.textContent=cfg.target.name);
+  chips('genderBox',['女性','男性','その他','答えない']);
+  chips('relBox',RELS,v=>show('relOther',v==='その他'));
+  $('iosBox').innerHTML=[1,2,3,4,5,6,7].map(k=>`<button data-v="${k}" aria-pressed="false">${U.iosSVG(k,'あなた',cfg.target.name)}<b>${k}</b></button>`).join('');
+  $('iosBox').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('iosBox').querySelectorAll('button').forEach(c=>c.setAttribute('aria-pressed',c===b))};
+  $('conf').innerHTML=CONF.map((t,i)=>`<button class="lk" data-v="${i+1}">${i+1}<br><small style="font-weight:500">${t}</small></button>`).join('');
+  $('conf').onclick=e=>{const b=e.target.closest('.lk');if(b)record(+b.dataset.v)};
+  out.flush();go('sInfo');
+})();
+function chips(id,list,cb){
+  $(id).innerHTML=list.map(g=>`<button class="chip" data-v="${esc(g)}" aria-pressed="false">${esc(g)}</button>`).join('');
+  $(id).onclick=e=>{const b=e.target.closest('.chip');if(!b)return;$(id).querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));cb&&cb(b.dataset.v)};
+}
+const picked=id=>{const b=$(id).querySelector('[aria-pressed=true]');return b?b.dataset.v:null};
+const ev=(event,detail='')=>({session_id:sessionId,page:'compare',who:info.rater,config_id:cfg.id,event,detail});
+
+$('infoNext').onclick=()=>{
+  const p=$('pid').value.trim(),a=$('age').value.trim(),g=picked('genderBox');
+  const err=!p?'参加者コードを入れてください':!a||+a<10||+a>100?'年齢を数字で入れてください':!g?'性別を選んでください':'';
+  $('infoErr').textContent=err;show('infoErr',!!err);if(err)return;
+  info={rater:p,gender:g,age:+a};go('sRel');
+};
+$('relBack').onclick=()=>go('sInfo');
+$('relNext').onclick=()=>{
+  const r=picked('relBox'),o=$('relOther').value.trim(),y=$('years').value.trim(),ios=picked('iosBox');
+  const err=!r?'Q1 の関係を選んでください':r==='その他'&&!o?'Q1 の「その他」の内容を書いてください':y===''||+y<0?'Q2 の年数を数字で入れてください':!ios?'Q3 の図を選んでください':'';
+  $('relErr').textContent=err;show('relErr',!!err);if(err)return;
+  rel={relation:r,relation_other:r==='その他'?o:'',years_known:+y,ios:+ios};
+  const total=cfg.conditions.length*cfg.nTrials;
+  $('introText').textContent=fill(cfg.intro||DEF_INTRO,{name:cfg.target.name});
+  show('gConf',cfg.askConfidence!==false);
+  $('gTotal').textContent=total;$('gConds').textContent=cfg.conditions.length+'つの組み合わせ × '+cfg.nTrials+'問';
+  go('sGuide');
+};
+$('guideBack').onclick=()=>go('sRel');
+$('guideNext').onclick=()=>{
+  sessionId=uid('R');order=U.shuffle(cfg.conditions.map((_,i)=>i));ci=0; // 条件の順番は参加者ごとにランダム
+  out.push('compare_sessions',[{session_id:sessionId,...info,...rel,config_id:cfg.id,condition:cfg.name||'',target:cfg.target.participant,target_name:cfg.target.name,
+    distractor:cfg.distractor.participant,order:order.map(i=>cfg.conditions[i].robot+':'+cfg.conditions[i].emotion).join(' '),user_agent:navigator.userAgent}]);
+  out.push('events',[ev('start')]);
+  startCond();
+};
+
+/* 条件ごと：両方のログから毎回1つずつ、重複なしで選んで対にする（足りなくなったら混ぜ直して続ける） */
+function deal(n,len){let a=[];while(a.length<n)a=a.concat(U.shuffle([...Array(len).keys()]));return a.slice(0,n)}
+function startCond(){
+  const c=cfg.conditions[order[ci]],emo=RB.emo(c.emotion);
+  const tI=deal(cfg.nTrials,c.t.motions.length),dI=deal(cfg.nTrials,c.d.motions.length);
+  plan=tI.map((t,i)=>({t,d:dI[i],left:Math.random()<0.5?'target':'distractor'}));ti=0;rows=[];
+  $('cNo').textContent=cfg.conditions.length>1?`${ci+1} / ${cfg.conditions.length} つ目`:'';
+  $('cRob').textContent='ロボット：'+RB.ROB[c.robot].name;$('cEmo').textContent='「'+emo.ja+'」';
+  go('sCond');
+}
+$('cGo').onclick=()=>{go('sPair');nextPair()};
+function nextPair(){
+  const c=cfg.conditions[order[ci]],emo=RB.emo(c.emotion),p=plan[ti];
+  const xt=pvec(c.robot,c.t.motions[p.t]),xd=pvec(c.robot,c.d.motions[p.d]);
+  $('pPart').textContent=RB.ROB[c.robot].name+'・'+emo.ja;
+  $('pNo').textContent=cfg.showProgress===false?'':`${ti+1} / ${plan.length}`;
+  show('pProgWrap',cfg.showProgress!==false);$('pProg').style.width=(ti/plan.length*100)+'%';
+  $('pQ').textContent=fill(cfg.question||DEF_Q,{name:cfg.target.name,emotion:emo.ja,robot:RB.ROB[c.robot].name});
+  const [xl,xr]=p.left==='target'?[xt,xd]:[xd,xt];
+  pL.show(c.robot,xl,c.skin);pR.show(c.robot,xr,c.skin);const t=performance.now();pL.t0=pR.t0=t; // 2つを同時にスタート
+  choice=null;show('confBox',false);
+  ['pickL','pickR'].forEach(id=>{$(id).disabled=true;$(id).classList.remove('mint')});
+  clearTimeout(lockT);lockT=setTimeout(()=>['pickL','pickR'].forEach(id=>$(id).disabled=false),Math.max(0,(cfg.minViewSec??2)*1000));
+  t0=t;
+}
+function pick(side){
+  if($('pick'+side).disabled)return;
+  choice={side,rt:Math.round(performance.now()-t0)};
+  if(cfg.askConfidence===false){record('');return}
+  $('pickL').classList.toggle('mint',side==='L');$('pickR').classList.toggle('mint',side==='R');
+  $('chosenSide').textContent=side==='L'?'左':'右';show('confBox',true);
+  $('confBox').scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+$('pickL').onclick=()=>pick('L');$('pickR').onclick=()=>pick('R');
+function record(conf){
+  if(!choice)return;
+  const c=cfg.conditions[order[ci]],p=plan[ti];
+  const chosen=choice.side==='L'?p.left:(p.left==='target'?'distractor':'target');
+  rows.push({batch_id:sessionId+'_'+(ci+1),session_id:sessionId,rater:info.rater,config_id:cfg.id,condition:cfg.name||'',
+    target:cfg.target.participant,target_name:cfg.target.name,distractor:cfg.distractor.participant,cond_order:ci+1,robot:c.robot,skin:c.skin||'',emotion:c.emotion,
+    trial:ti+1,left:p.left,choice:chosen,correct:chosen==='target'?1:0,confidence:conf,rt_ms:choice.rt,
+    target_log_id:c.t.log_id,target_log_status:c.t.status,target_motion:p.t+1,distractor_log_id:c.d.log_id,distractor_log_status:c.d.status,distractor_motion:p.d+1,
+    incomplete_used:(c.t.status==='incomplete'||c.d.status==='incomplete')?1:0});
+  choice=null;ti++;
+  if(ti<plan.length){nextPair();return}
+  out.push('compare_trials',rows,'batch_id');
+  ci++;if(ci<order.length){pL.stop();pR.stop();startCond();return}
+  pL.stop();pR.stop();out.push('events',[ev('complete')]);go('sEnd');
+}
+document.addEventListener('keydown',e=>{
+  if($('sPair').classList.contains('hidden'))return;
+  if(!choice){if(e.key==='ArrowLeft')pick('L');if(e.key==='ArrowRight')pick('R');return}
+  if(/^[1-4]$/.test(e.key))record(+e.key);
+});
+window.addEventListener('beforeunload',e=>{if(!$('sPair').classList.contains('hidden')||out.pending()){e.preventDefault();e.returnValue=''}});
+})();
+</script>
+</body>
+</html>
